@@ -2,9 +2,20 @@ const { defineConfig } = require('@playwright/test');
 const path = require('path');
 const { getAuthFile } = require('./helpers/globalAuthSmart');
 
+// =========================
+// ENV FLAGS
+// =========================
 const useAuth = process.env.AUTH === 'true';
+const useAllure = process.env.ALLURE === 'true';
+
+// =========================
+// AUTH FILE
+// =========================
 const authFilePath = getAuthFile('costwise');
 
+// =========================
+// CONFIG
+// =========================
 module.exports = defineConfig({
   testDir: './src/tests',
 
@@ -35,7 +46,6 @@ module.exports = defineConfig({
     navigationTimeout: 30000,
     actionTimeout: 10000,
 
-    // 🔥 OPTIMIZED FOR EMAIL REPORT (LIGHTWEIGHT)
     screenshot: 'only-on-failure',
     video: 'off',
     trace: 'off',
@@ -43,7 +53,7 @@ module.exports = defineConfig({
     storageState: useAuth ? authFilePath : undefined,
 
     launchOptions: {
-      slowMo: 0,
+      slowMo: 3000,
       args: ['--start-maximized'],
     },
   },
@@ -55,21 +65,28 @@ module.exports = defineConfig({
     },
   ],
 
-  reporter: [
-    ['list'],
+  // =========================
+  // REPORTER (ALLURE TOGGLE)
+  // =========================
+  reporter: (() => {
+    const baseReporter = [
+      ['list'],
+      ['html', { open: 'never' }],
+    ];
 
-    // OPTIONAL: boleh tetap, tapi tidak wajib kalau kamu pakai ZIP report
-    ['html', { open: 'never' }],
-
-    // OPTIONAL: kalau tidak dipakai di custom report bisa dihapus nanti
-    ['allure-playwright'],
-
-    // 🔥 IMPORTANT: FIX PATH BIAR TIDAK ERROR DI GLOBAL TEARDOWN
-    [
+    // JSON report tetap jalan
+    baseReporter.push([
       'json',
       {
         outputFile: path.join(process.cwd(), 'test-results.json'),
       },
-    ],
-  ],
+    ]);
+
+    // ALLURE hanya aktif kalau env ALLURE=true
+    if (useAllure) {
+      baseReporter.splice(1, 0, ['allure-playwright']);
+    }
+
+    return baseReporter;
+  })(),
 });
