@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { attachScreenshot } = require('../../helpers/testHelpers');
+
   test.setTimeout(1200000);
 
 
@@ -116,19 +117,15 @@ test('Add New Employee Flow @costwise', async ({ page }, testInfo) => {
   await page.getByTitle("2026-06-10").click();
 
   // Dropdown Pilih Cabang //
-  const Pilihcabang = page.getByRole('combobox', { name: 'Cabang' });
-  await expect(Pilihcabang).toBeVisible();
-  await Pilihcabang.click();
+  const cabang = page.getByRole('combobox', { name: 'Cabang' });
 
-// Dropdown Pilih Cabang //
-await page.getByRole('combobox', { name: 'Cabang' }).click();
+  await cabang.click();
+  await cabang.fill('PT Aigen Global Teknologi');
 
-await page
-  .locator('div, li, span')
+  await page
+  .locator('.ant-select-item-option-content')
   .filter({ hasText: 'PT Aigen Global Teknologi' })
-  .first()
-  .click({ force: true });
-
+  .click();
 
   // Dropdown Oraganisasi //
   const Organisasi = page.getByRole('combobox', { name: 'Organisasi' });
@@ -172,17 +169,8 @@ await page
   await page.getByRole('table').getByTitle('-06-10').click();
 
        // --- Tanggal Berakhir ---
-const input = page.getByRole('textbox', { name: /akhir kontrak/i });
-await input.click();
+  await page.getByRole('textbox', { name: /akhir kontrak/i }).fill('2026-12-10');
 
-// langsung klik (Playwright auto-wait)
-await page.getByRole('button', { name: /month|choose a month/i }).click();
-
-// pilih bulan
-await page.getByRole('option', { name: /dec/i }).click();
-
-// pilih tanggal
-await page.getByText('10', { exact: true }).click();
   await page.getByRole('textbox', { name: 'Catatan (optional)' }).fill('Tes tes tes tes tes tes tes tes tes tes tes');
   
   await page.getByRole('button', { name: 'Lanjut' }).click();

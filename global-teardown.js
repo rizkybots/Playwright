@@ -49,8 +49,8 @@ async function sendEmail(filePath) {
     subject: 'Playwright Automation Report',
     html: `
       <h3>Playwright Test Report</h3>
-      <p>Report sudah selesai dijalankan.</p>
-      <p>File ZIP terlampir.</p>
+      <p>Automation test sudah selesai dijalankan.</p>
+      <p>Report ZIP terlampir.</p>
     `,
     attachments: [
       {
@@ -76,13 +76,21 @@ function safeDelete(filePath) {
 }
 
 // =====================
-// GLOBAL TEARDOWN (PRO FLOW)
+// GLOBAL TEARDOWN
 // =====================
 module.exports = async () => {
   console.log('=== GLOBAL TEARDOWN START ===');
 
-  if (process.env.SEND_REPORT !== 'true') {
-    console.log('Report disabled');
+  // 🔥 CONTROL FLAGS
+  const sendReport = process.env.SEND_REPORT === 'true';
+  const sendEmailFlag = process.env.EMAIL === 'true';
+
+  const shouldSendEmail = sendReport && sendEmailFlag;
+
+  if (!shouldSendEmail) {
+    console.log('Email report DISABLED (safe mode)');
+    console.log('SEND_REPORT:', sendReport);
+    console.log('EMAIL:', sendEmailFlag);
     return;
   }
 
@@ -97,9 +105,9 @@ module.exports = async () => {
 
     console.log('Email sent successfully');
   } catch (err) {
-    console.error('Error:', err.message);
+    console.error('Error while sending report:', err.message);
   } finally {
-    // 🔥 ALWAYS CLEANUP (even if email fails)
+    // 🔥 always cleanup
     if (zipPath) {
       safeDelete(zipPath);
     }
