@@ -1,113 +1,75 @@
-// playwright.config.js
-// Optimized untuk RAM 8GB
-
 const { defineConfig } = require('@playwright/test');
+const path = require('path');
+const { getAuthFile } = require('./helpers/globalAuthSmart');
+
+const useAuth = process.env.AUTH === 'true';
+const authFilePath = getAuthFile('costwise');
 
 module.exports = defineConfig({
+  testDir: './src/tests',
 
-  testDir: './tests',
-
-  // Jangan terlalu banyak parallel di RAM 8GB
   fullyParallel: false,
-
-  // Worker sedikit agar ringan
   workers: 1,
-
-  // Retry
   retries: 0,
-
-  // Timeout global
   timeout: 30 * 1000,
+
+  globalSetup: useAuth
+    ? path.resolve(__dirname, './src/tests/Costwise.setup.js')
+    : undefined,
+
+  globalTeardown: path.resolve(__dirname, './global-teardown.js'),
 
   expect: {
     timeout: 5000,
   },
 
   use: {
+    baseURL: 'https://costwise.digiform.co.id/',
 
-    // Base URL
-    baseURL: 'https://staging-halalmaxcert.indonesiancloud.com/',
-
-    // Browser
     browserName: 'chromium',
-
-    // Browser terlihat
     headless: false,
 
-    // Ignore SSL staging
     ignoreHTTPSErrors: true,
-
-    // Fullscreen browser
     viewport: null,
 
-    // Timeout navigation
     navigationTimeout: 30000,
-
-    // Timeout action
     actionTimeout: 10000,
 
-    // Screenshot hanya saat gagal
+    // 🔥 OPTIMIZED FOR EMAIL REPORT (LIGHTWEIGHT)
     screenshot: 'only-on-failure',
-
-    // Video OFF agar ringan
     video: 'off',
-
-    // Trace OFF agar ringan
     trace: 'off',
 
-    // Launch browser
+    storageState: useAuth ? authFilePath : undefined,
+
     launchOptions: {
-
       slowMo: 0,
-
-      args: [
-
-        // Browser maximize
-        '--start-maximized',
-
-        // Disable GPU
-        '--disable-gpu',
-
-        // Disable extension
-        '--disable-extensions',
-
-        // Disable dev shm
-        '--disable-dev-shm-usage',
-
-        // Disable background process
-        '--disable-background-networking',
-
-        '--disable-background-timer-throttling',
-
-        '--disable-renderer-backgrounding',
-
-        '--disable-backgrounding-occluded-windows',
-
-        // Disable notification
-        '--disable-notifications',
-
-        // Disable translate
-        '--disable-translate',
-
-        // Disable sync
-        '--disable-sync',
-
-        // Disable popup blocking
-        '--disable-popup-blocking',
-
-        // No first run
-        '--no-first-run',
-
-        '--no-default-browser-check',
-
-      ],
+      args: ['--start-maximized'],
     },
   },
 
-  // Reporter ringan
-  reporter: [
-    ["html"],
-    ["list"]
+  projects: [
+    {
+      name: 'chromium',
+      testMatch: /.*\.spec\.js$/,
+    },
   ],
 
+  reporter: [
+    ['list'],
+
+    // OPTIONAL: boleh tetap, tapi tidak wajib kalau kamu pakai ZIP report
+    ['html', { open: 'never' }],
+
+    // OPTIONAL: kalau tidak dipakai di custom report bisa dihapus nanti
+    ['allure-playwright'],
+
+    // 🔥 IMPORTANT: FIX PATH BIAR TIDAK ERROR DI GLOBAL TEARDOWN
+    [
+      'json',
+      {
+        outputFile: path.join(process.cwd(), 'test-results.json'),
+      },
+    ],
+  ],
 });
