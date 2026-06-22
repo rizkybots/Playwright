@@ -12,11 +12,41 @@ const { generateEmail } = require("../../helpers/emailGenerator");
 const { generatePhoneNumber } = require("../../helpers/generatePhoneNumber");
 const { generateRandomDate } = require("../../helpers/generateDOB");
 const { generateBirthPlace } = require("../../helpers/generateBirthPlace");
-const { generateGender } = require("../../helpers/randomGender");
+
+const { fillGenderIfEmpty } = require("../../helpers/randomGender");
+
+const {
+  fillMaritalStatusIfEmpty,
+} = require("../../helpers/maritalStatusHelper");
+
+const { fillOrClearReligion } = require("../../helpers/religionHelper");
+
+const { fillOrReplaceBloodType } = require("../../helpers/bloodTypeHelper");
+
+const {
+  fillNationalityByBirthPlace,
+} = require("../../helpers/nationalityHelper");
+
+const { fillAddressRandom } = require("../../helpers/randomAddress");
+const { fillCitizenRandom } = require("../../helpers/randomCitizen");
+
+const {
+  fillPostalCodeByNationality,
+} = require("../../helpers/postalCodeHelper");
+const {
+  generateUniqueEmergencyContactName,
+} = require("../../helpers/emergencyContactGenerator");
+const { fillEmergencyRelation } = require("../../helpers/relationshipHelper");
+const { fillNIK } = require("../../helpers/nikGenerator");
 
 test.setTimeout(1200000);
 
 test("Add New Employee Flow @costwise", async ({ page }) => {
+  // =========================
+  // GLOBAL TEST DATA (FIX 2)
+  // =========================
+  const testData = {};
+
   // =========================
   // 1. LOGIN & LANDING
   // =========================
@@ -49,6 +79,7 @@ test("Add New Employee Flow @costwise", async ({ page }) => {
     await page
       .getByRole("menuitem", { name: "team Direktori Karyawan" })
       .click();
+
     await page.getByRole("menuitem", { name: "Daftar Karyawan" }).click();
 
     await expect(page).toHaveURL(
@@ -77,17 +108,14 @@ test("Add New Employee Flow @costwise", async ({ page }) => {
   const email = generateEmail(firstName, lastName);
 
   const phone = generatePhoneNumber();
-  let secondaryPhone = generatePhoneNumber();
 
+  let secondaryPhone = generatePhoneNumber();
   while (secondaryPhone === phone) {
     secondaryPhone = generatePhoneNumber();
   }
 
   const dob = generateRandomDate();
   const birthPlace = generateBirthPlace();
-
-  // (optional debug only)
-  // console.log({ firstName, lastName, fullName, email, phone, secondaryPhone, dob, birthPlace });
 
   // =========================
   // 5. FILL FORM
@@ -111,39 +139,84 @@ test("Add New Employee Flow @costwise", async ({ page }) => {
     await expect(birthPlaceField).toHaveValue(birthPlace);
   });
 
-  // Isi Gender kalo KOSONG, KALO ADA ISI GAUSAH GANTI BUKAN THAILAND INI
+  // =========================
+  // 6. OPTIONAL FIELDS (FIX 2 PATTERN)
+  // =========================
 
-  await test.step("Change Gender IF isEmpty", async () => {
-    const genderValue = await page
-      .locator(".ant-select-selection-item")
-      .first()
-      .textContent();
+  await test.step("Change Gender IF Empty", async () => {
+    testData.gender = await fillGenderIfEmpty(page);
+    console.log(`Gender: ${testData.gender}`);
+  });
 
-    const normalizedGender = genderValue?.trim() || "";
+  await test.step("Change Marital Status IF Empty", async () => {
+    testData.maritalStatus = await fillMaritalStatusIfEmpty(page);
 
-    const placeholderVisible = await page
-      .locator(".ant-select-selection-placeholder")
-      .isVisible()
-      .catch(() => false);
+    console.log(`Marital: ${testData.maritalStatus}`);
+  });
 
-    const isGenderEmpty =
-      placeholderVisible ||
-      !normalizedGender ||
-      normalizedGender.toLowerCase().includes("select");
+  await test.step("Change Religion", async () => {
+    testData.religion = await fillOrClearReligion(page);
 
-    if (isGenderEmpty) {
-      const gender = generateGender();
+    console.log("Religion:", testData.religion);
+  });
 
-      const genderSelect = page
-        .locator(".ant-select")
-        .filter({ hasText: "Gender" });
+  await test.step("Change Blood Type", async () => {
+    testData.bloodType = await fillOrReplaceBloodType(page);
 
-      await genderSelect.click();
-      await page.getByRole("option", { name: gender }).click();
+    console.log("Blood:", testData.bloodType);
+  });
 
-      console.log(`Gender set to: ${gender}`);
-    } else {
-      console.log(`Gender already filled: ${normalizedGender} (SKIP)`);
-    }
+  await test.step("Change Nationality", async () => {
+    console.log("Birth Place:", birthPlace);
+
+    testData.nationality = await fillNationalityByBirthPlace(page, birthPlace);
+
+    console.log("Nationality:", testData.nationality);
+  });
+
+  await test.step("Fill NIK", async () => {
+    testData.nik = await fillNIK(page);
+
+    console.log("NIK:", testData.nik);
+  });
+
+  await test.step("Fill Address Random", async () => {
+    testData.address = await fillAddressRandom(page);
+
+    console.log("Address:", testData.address);
+  });
+
+  await test.step("Fill Citizen Address Random", async () => {
+    testData.citizen = await fillCitizenRandom(page);
+
+    console.log("Citizen:", testData.citizen);
+  });
+
+  // =========================
+  // 7. POSTAL CODE (FIXED)
+  // =========================
+  await test.step("Fill Postal Code", async () => {
+    testData.postalCode = await fillPostalCodeByNationality(page, testData);
+
+    console.log("Postal Code:", testData.postalCode);
+  });
+
+  await test.step("Fill Emergency Contact Name", async () => {
+    testData.emergencyContact = generateUniqueEmergencyContactName(
+      `${firstName} ${lastName}`,
+    );
+
+    await page.locator("#emergencyContactName").fill(testData.emergencyContact);
+
+    console.log("Emergency Contact:", testData.emergencyContact);
+  });
+  await test.step("Fill Emergency Contact Relation", async () => {
+    testData.emergencyRelation = await fillEmergencyRelation(page);
+
+    console.log("Relation:", testData.emergencyRelation);
+  });
+
+  await test.step("Klik Save", async () => {
+    await page.getByRole("button", { name: "Save" }).click();
   });
 });
