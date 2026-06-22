@@ -1,111 +1,225 @@
-import { test, expect } from '@playwright/test';
-import path from 'path';
+import { test, expect } from "@playwright/test";
+import path from "path";
 
-test('employee transfer tanpa login ulang @costwise', async ({ page }) => {
+test.describe("Employee Transfer @costwise", () => {
   test.setTimeout(1200000);
 
-  await page.goto('https://costwise.digiform.co.id/');
+  test("employee transfer tanpa login ulang", async ({ page }, testInfo) => {
+    // =========================
+    // 1. LOGIN & LANDING
+    // =========================
+    await test.step("Login as HR Employee", async () => {
+      await page.goto("https://costwise.digiform.co.id/");
 
-  await page.getByRole('button', { name: '✓ Human Resources Employee' }).click();
+      await page
+        .getByRole("button", { name: "✓ Human Resources Employee" })
+        .click();
 
-  const nextToDashboard = page.getByRole('button', { name: 'Next to dashboard' });
-  await expect(nextToDashboard).toBeVisible();
-  await nextToDashboard.click();
+      await expect(
+        page.getByRole("button", { name: "Next to dashboard" }),
+      ).toBeVisible();
 
-  await page.reload({ waitUntil: 'networkidle' });
+      await page.getByRole("button", { name: "Next to dashboard" }).click();
+      await page.reload({ waitUntil: "networkidle" });
+    });
 
-  await page.getByText('Direktori Karyawan').click();
-  await page.getByText('Employee Transfer').click();
-  await page.getByRole('button', { name: 'plus Buat transfer' }).click();
+    // =========================
+    // 2. NAVIGATE TO EMPLOYEE TRANSFER
+    // =========================
+    await test.step("Navigate to Employee Transfer", async () => {
+      await page.getByText("Direktori Karyawan").click();
+      await page.getByText("Employee Transfer").click();
+      await page.getByRole("button", { name: "plus Buat transfer" }).click();
+    });
 
-  await page.getByRole('button', { name: 'Pilih' }).click();
-  await page.getByRole('row', { name: 'HRM-AGT-001 HR Manager QA' }).getByLabel('', { exact: true }).click();
-  await page.getByRole('button', { name: 'Simpan' }).click();
+    await test.step("Select random employee from table", async () => {
+      await page.getByRole("button", { name: "Pilih" }).click();
 
+      // ✅ Tunggu modal terbuka dulu - pakai page.waitForSelector
+      await page.waitForSelector(".ant-modal-content", {
+        state: "visible",
+        timeout: 10000,
+      });
 
+      // ✅ Scope semua locator ke dalam modal
+      const modal = page.locator(".ant-modal-content");
 
-  await page.getByRole('textbox', { name: '* Tanggal Efektif' }).click();
-  await page.getByText('26', { exact: true }).click();
+      // ✅ Tunggu rows dengan .waitFor() bukan .waitForSelector()
+      await modal
+        .locator("tbody.ant-table-tbody tr.ant-table-row")
+        .first()
+        .waitFor({ state: "visible", timeout: 10000 });
 
-  const Jenistransfer = page.getByRole('combobox', { name: '* Jenis Transfer' });
-  await expect (Jenistransfer).toBeVisible();
-  await Jenistransfer.click();
+      const rows = modal.locator("tbody.ant-table-tbody tr.ant-table-row");
+      const rowCount = await rows.count();
+      console.log(`Total employee ditemukan: ${rowCount}`);
 
+      const randomIndex = Math.floor(Math.random() * rowCount);
+      console.log(`Employee dipilih index ke: ${randomIndex}`);
 
-  const Jenistransferopsi = page.getByTitle('Perpanjang Kontrak');
-  await expect (Jenistransferopsi).toBeVisible();
-  await Jenistransferopsi.click();
+      await rows.nth(randomIndex).locator("td").first().click();
 
-  const Statuspegawai = page.getByRole('combobox', { name: 'Status Kepegawaian' });
-  await expect (Statuspegawai).toBeVisible();
-  await Statuspegawai.click();
+      const employeeName = await rows
+        .nth(randomIndex)
+        .locator("td")
+        .nth(1)
+        .textContent();
+      console.log(`Employee dipilih: ${employeeName?.trim()}`);
 
-  const Statuspegawaiopsi = page.getByText('Active');
-  await expect (Statuspegawaiopsi).toBeVisible();
-  await Statuspegawaiopsi.click();
+      await modal.getByRole("button", { name: "Simpan" }).click();
+    });
+    await test.step("Fill transfer form", async () => {
+      // =========================
+      // Tanggal Efektif
+      // =========================
+      await page.getByRole("textbox", { name: "* Tanggal Efektif" }).click();
 
-  const Cabang = page.getByRole('combobox', { name: 'Cabang' });
-  await expect (Cabang).toBeVisible();
-  await Cabang.click();
+      await page.getByText("26", { exact: true }).last().click();
 
-  const Cabangopsi = page.getByText('PT Aigen Global Teknologi').nth(1);
-  await expect (Cabangopsi).toBeVisible();
-  await Cabangopsi.click();
+      // =========================
+      // Jenis Transfer
+      // =========================
+      await page.getByRole("combobox", { name: "* Jenis Transfer" }).click();
 
-  const Organisasi = page.getByRole('combobox', { name: 'Organisasi' });
-  await expect (Organisasi).toBeVisible();
-  await Organisasi.click();
+      await page
+        .locator(".ant-select-dropdown")
+        .getByText("Perpanjang Kontrak", { exact: true })
+        .click();
 
-  const Organisasiopsi = page.getByText('Halalmax Project');
-  await expect (Organisasiopsi).toBeVisible();
-  await Organisasiopsi.click();
+      // =========================
+      // Status Kepegawaian
+      // =========================
+      await page.getByRole("combobox", { name: "Status Kepegawaian" }).click();
 
-  const Jabatan = page.getByRole('combobox', { name: 'Jabatan', exact: true });
-  await expect (Jabatan).toBeVisible();
-  await Jabatan.click();
-  
-  const Jabatanopsi = page.getByText('QA Engineer')
-  await expect (Jabatanopsi).toBeVisible();
-  await Jabatanopsi.click();
+      await page
+        .locator(".ant-select-dropdown")
+        .getByText("Active", { exact: true })
+        .click();
 
-  const Leveljabatan = page.getByRole('combobox', { name: 'Level Jabatan' });
-  await expect (Leveljabatan).toBeVisible();
-  await Leveljabatan.click();
+      // =========================
+      // Cabang
+      // =========================
+      await page.getByRole("combobox", { name: "Cabang" }).click();
 
-  const Leveljabatanopsi = page.getByText('J1 - Junior');
-  await expect (Leveljabatanopsi).toBeVisible();
-  await Leveljabatanopsi.click();
+      await page
+        .locator(".ant-select-dropdown")
+        .getByText("PT Aigen Global Teknologi", { exact: true })
+        .click();
 
-  const Garispersetujuan = page.getByRole('combobox', { name: 'Garis Persetujuan' });
-  await expect (Garispersetujuan).toBeVisible();
-  await Garispersetujuan.click();
+      // =========================
+      // Organisasi
+      // =========================
+      await page.getByRole("combobox", { name: "Organisasi" }).click();
 
-  const Garispersetujuanopsi = page.getByText('HRS-AGT-002 - HR Specialist');
-  await expect (Garispersetujuanopsi).toBeVisible();
-  await Garispersetujuanopsi.click();
+      await page
+        .locator(".ant-select-dropdown")
+        .getByText("Halalmax Project", { exact: true })
+        .click();
 
-  const Manajer = page.getByRole('combobox', { name: 'Manajer' });
-  await expect (Manajer).toBeVisible();
-  await Manajer.click();
+      // =========================
+      // Jabatan
+      // =========================
+      await page
+        .getByRole("combobox", { name: "Jabatan", exact: true })
+        .click();
 
-  const Manajeropsi = page.getByText('HRM-AGT-001 - HR Manager').nth(1);
-  await expect (Manajeropsi).toBeVisible();
-  await Manajeropsi.click();
+      await page
+        .locator(".ant-select-dropdown")
+        .getByText("QA Engineer", { exact: true })
+        .click();
 
-  const filePath = path.resolve(
-    __dirname,
-    '../../fixtures/WhatsApp Image 2026-04-21 at 17.32.02.jpeg'
-  );
+      // =========================
+      // Level Jabatan
+      // =========================
+      await page.getByRole("combobox", { name: "Level Jabatan" }).click();
 
-  const uploadInput = page.locator('input[type="file"]');
-  await uploadInput.waitFor({ state: 'attached' });
-  await uploadInput.setInputFiles(filePath);
+      await page
+        .locator(".ant-select-dropdown")
+        .getByText("J1 - Junior", { exact: true })
+        .click();
 
-  await page.getByRole('button', { name: 'Ajukan Transfer' }).click();
+      // =========================
+      // Garis Persetujuan Random
+      // =========================
+      await page.getByRole("combobox", { name: "Garis Persetujuan" }).click();
 
-  await expect(page).toHaveURL(
-    'https://costwise.digiform.co.id/admin/hr/employee-transfer'
-  );
+      const approvalDropdown = page.locator(".ant-select-dropdown:visible");
 
-  await page.pause();
+      await approvalDropdown.waitFor({
+        state: "visible",
+      });
+
+      const approvalOptions = approvalDropdown.locator(
+        ".ant-select-item-option",
+      );
+
+      const approvalCount = await approvalOptions.count();
+
+      console.log(`Total Garis Persetujuan: ${approvalCount}`);
+
+      const randomApproval = Math.floor(Math.random() * approvalCount);
+
+      const approvalText = await approvalOptions
+        .nth(randomApproval)
+        .innerText();
+
+      console.log(`Garis Persetujuan dipilih: ${approvalText}`);
+
+      await approvalOptions.nth(randomApproval).click();
+
+      // =========================
+      // Manajer Random
+      // =========================
+      await page.getByRole("combobox", { name: "Manajer" }).click();
+
+      const managerDropdown = page.locator(".ant-select-dropdown:visible");
+
+      await managerDropdown.waitFor({
+        state: "visible",
+      });
+
+      const managerOptions = managerDropdown.locator(".ant-select-item-option");
+
+      const managerCount = await managerOptions.count();
+
+      console.log(`Total Manajer: ${managerCount}`);
+
+      const randomManager = Math.floor(Math.random() * managerCount);
+
+      const managerText = await managerOptions.nth(randomManager).innerText();
+
+      console.log(`Manajer dipilih: ${managerText}`);
+
+      await managerOptions.nth(randomManager).click();
+    });
+    // =========================
+    // 5. UPLOAD FILE
+    // =========================
+    await test.step("Upload supporting document", async () => {
+      // ✅ Pakai testInfo.file untuk dapat path relatif tanpa __dirname
+      const filePath = path.resolve(
+        path.dirname(testInfo.file),
+        "../../fixtures/WhatsApp Image 2026-04-21 at 17.32.02.jpeg",
+      );
+
+      const uploadInput = page.locator('input[type="file"]');
+      await uploadInput.waitFor({ state: "attached" });
+      await uploadInput.setInputFiles(filePath);
+
+      console.log(`File uploaded: ${path.basename(filePath)}`);
+    });
+
+    // =========================
+    // 6. SUBMIT
+    // =========================
+    await test.step("Submit transfer", async () => {
+      await page.getByRole("button", { name: "Ajukan Transfer" }).click();
+
+      await expect(page).toHaveURL(
+        "https://costwise.digiform.co.id/admin/hr/employee-transfer",
+      );
+
+      console.log("Transfer berhasil diajukan!");
+    });
+  });
 });
